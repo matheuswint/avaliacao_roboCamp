@@ -1,310 +1,487 @@
- // Herança: RoboOfensivo, RoboDefensivo e RoboEquilibrado estendem Robo e usam super() para reaproveitar os atributos e métodos comuns
- // Polimorfismo: getAtaqueEfetivo(), ajustarDanoRecebido() e getTipo() são sobrescritos nas subclasses. calcularDano() e exibirDados() funcionam com qualquer tipo
- // Encapsulamento: atributos private com getters e sem setters. Energia, pontos e resultados só mudam por métodos do Robo que mantêm as regras
 
+import java.sql.SQLException;
 import java.util.ArrayList;
-import java.util.InputMismatchException;
+import java.util.Comparator;
 import java.util.Scanner;
 
 public class Main {
+
+    private static final Scanner scanner = new Scanner(System.in);
+    private static final RoboDAO dao = new RoboDAO();
+    private static ArrayList<Robo> robos = new ArrayList<>();
+
     public static void main(String[] args) {
-        Scanner s = new Scanner(System.in);
-        ArrayList<Robo> robos = new ArrayList<>();
-        int opt = -1;
+        try {
+            dao.criarTabela();
+            robos = dao.listar();
 
-        do {
-            System.out.println("--------------------------");
-            System.out.println("==== Cadastro De Robo ====");
-            System.out.println("0. Sair");
-            System.out.println("1. Cadastrar Robo");
-            System.out.println("2. Buscar Robo por código");
-            System.out.println("3. Listar Robos");
-            System.out.println("4. Realizar Combate");
-            System.out.println("5. Recuperar Energia");
-            System.out.println("Digite a operação: ");
-            opt = buscarOperacao(s);
-            System.out.println("--------------------------");
-            switch (opt) {
-                case 0:
-                    System.out.println("--------------------------");
-                    System.out.println("Adeus, arrogantchi!");
-                    break;
+            System.out.println("Banco de dados conectado.");
+            System.out.println("Robôs carregados: " + robos.size());
 
-                case 1:
-                    int codigo;
-                    boolean codigoValido;
+            int opcao;
 
-                    do {
-                        System.out.println("--------------------------");
-                        System.out.println("Digite o código do Robo: ");
-                        codigo = buscarOperacao(s);
-                        codigoValido = true;
+            do {
+                exibirMenu();
+                opcao = lerInteiro("Escolha uma opção: ");
 
-                        if (codigo == 0) {
-                            System.out.println("--------------------------");
-                            System.out.println("O código deve ser positivo.");
-                            codigoValido = false;
-                        } else if (buscarRobo(robos, codigo) != null) {
-                            System.out.println("--------------------------");
-                            System.out.println("Já existe um robô com esse código.");
-                            codigoValido = false;
-                        }
-                    } while (!codigoValido);
+                try {
+                    switch (opcao) {
+                        case 0:
+                            System.out.println("Encerrando o RoboCamp.");
+                            break;
 
-                    System.out.println("--------------------------");
-                    System.out.println("Digite o nome do Robo");
-                    String nome = s.next();
+                        case 1:
+                            cadastrarRobo();
+                            break;
 
-                    int ataque;
-                    do {
-                        System.out.println("--------------------------");
-                        System.out.println("Digite o ataque do Robo (10 a 30): ");
-                        ataque = buscarOperacao(s);
+                        case 2:
+                            buscarRobo();
+                            break;
 
-                        if (ataque < 10 || ataque > 30) {
-                            System.out.println("--------------------------");
-                            System.out.println("O ataque deve estar entre 10 e 30.");
-                        }
-                    } while (ataque < 10 || ataque > 30);
+                        case 3:
+                            listarRobos();
+                            break;
 
-                    int defesa;
-                    do {
-                        System.out.println("--------------------------");
-                        System.out.println("Digite a defesa do Robo (0 a 20): ");
-                        defesa = buscarOperacao(s);
+                        case 4:
+                            realizarCombateMenu();
+                            break;
 
-                        if (defesa > 20) {
-                            System.out.println("--------------------------");
-                            System.out.println("A defesa deve estar entre 0 e 20.");
-                        }
-                    } while (defesa > 20);
+                        case 5:
+                            recuperarEnergia();
+                            break;
 
-                    int tipo;
-                    do {
-                        System.out.println("--------------------------");
-                        System.out.println("Escolha o tipo do Robo:");
-                        System.out.println("1. Ofensivo");
-                        System.out.println("2. Defensivo");
-                        System.out.println("3. Equilibrado");
-                        tipo = buscarOperacao(s);
+                        case 6:
+                            excluirRobo();
+                            break;
 
-                        if (tipo < 1 || tipo > 3) {
-                            System.out.println("--------------------------");
-                            System.out.println("Tipo inválido. Escolha 1, 2 ou 3.");
-                        }
-                    } while (tipo < 1 || tipo > 3);
+                        case 7:
+                            realizarRodadaGeral();
+                            break;
 
-                    Robo robo;
-                    if (tipo == 1) {
-                        robo = new RoboOfensivo(codigo, nome, ataque, defesa);
-                    } else if (tipo == 2) {
-                        robo = new RoboDefensivo(codigo, nome, ataque, defesa);
-                    } else {
-                        robo = new RoboEquilibrado(codigo, nome, ataque, defesa);
+                        case 8:
+                            exibirClassificacao();
+                            break;
+
+                        default:
+                            System.out.println("Opção inválida.");
                     }
-                    robos.add(robo);
+                } catch (SQLException e) {
+                    System.out.println("Erro no banco de dados: " + e.getMessage());
+                    recarregarRobos();
+                }
 
-                    System.out.println("--------------------------");
-                    System.out.println("Robô cadastrado");
-                    break;
+            } while (opcao != 0);
 
-                case 2:
-                    System.out.println("--------------------------");
-                    System.out.println("Digite o código do Robo: ");
-                    int codigoBusca = buscarOperacao(s);
-                    Robo encontrado = buscarRobo(robos, codigoBusca);
-
-                    if (encontrado == null) {
-                        System.out.println("--------------------------");
-                        System.out.println("Não existe robô com o código " + codigoBusca + ".");
-                    } else {
-                        encontrado.exibirDados();
-                    }
-                    break;
-
-                case 3:
-                    if (robos.isEmpty()) {
-                        System.out.println("--------------------------");
-                        System.out.println("Nenhum robô cadastrado ainda.");
-                    } else {
-                        for (Robo r : robos) {
-                            r.exibirDados();
-                        }
-                    }
-                    break;
-
-                case 4:
-                    System.out.println("--------------------------");
-                    System.out.println("Digite o código do primeiro robô: ");
-                    int codigo1 = buscarOperacao(s);
-
-                    System.out.println("--------------------------");
-                    System.out.println("Digite o código do segundo robô: ");
-                    int codigo2 = buscarOperacao(s);
-
-                    Robo robo1 = buscarRobo(robos, codigo1);
-                    Robo robo2 = buscarRobo(robos, codigo2);
-
-                    if (codigo1 == codigo2) {
-                        System.out.println("--------------------------");
-                        System.out.println("Os robôs do combate devem ser diferentes.");
-                    } else if (robo1 == null || robo2 == null) {
-                        System.out.println("--------------------------");
-                        System.out.println("Um dos códigos informados não existe.");
-                    } else if (!robo1.estaDisponivel() || !robo2.estaDisponivel()) {
-                        System.out.println("--------------------------");
-                        System.out.println("Os dois robôs precisam ter pelo menos 30 de energia.");
-                    } else {
-                        Robo primeiro;
-                        Robo segundo;
-
-                        if (robo1.getPontos() < robo2.getPontos()) {
-                            primeiro = robo1;
-                            segundo = robo2;
-                        } else if (robo2.getPontos() < robo1.getPontos()) {
-                            primeiro = robo2;
-                            segundo = robo1;
-                        } else if (robo1.getCodigo() < robo2.getCodigo()) {
-                            primeiro = robo1;
-                            segundo = robo2;
-                        } else {
-                            primeiro = robo2;
-                            segundo = robo1;
-                        }
-
-                        System.out.println("--------------------------");
-                        System.out.println("Começa atacando: " + primeiro.getNome());
-
-                        int dano;
-
-                        for (int rodada = 1; rodada <= 5; rodada++) {
-                            System.out.println("--------------------------");
-                            System.out.println("--- Rodada " + rodada + " ---");
-                            dano = primeiro.calcularDano(segundo, rodada);
-                            segundo.receberDano(dano);
-
-                            System.out.println("--------------------------");
-                            System.out.println(primeiro.getNome() + " ataca " + segundo.getNome() + " e causa " + dano + " de dano. Energia de " + segundo.getNome() + ": " + segundo.getEnergia());
-
-                            if (segundo.getEnergia() == 0) {
-                                break;
-                            }
-
-                            dano = segundo.calcularDano(primeiro, rodada);
-                            primeiro.receberDano(dano);
-
-                            System.out.println("--------------------------");
-                            System.out.println(segundo.getNome() + " ataca " + primeiro.getNome() + " e causa " + dano + " de dano. Energia de " + primeiro.getNome() + ": " + primeiro.getEnergia());
-
-                            if (primeiro.getEnergia() == 0) {
-                                break;
-                            }
-                        }
-
-                        System.out.println("--------------------------");
-                        System.out.println("=== Resultado final ===");
-
-                        if (primeiro.getEnergia() == 0) {
-                            segundo.registrarVitoria();
-                            primeiro.registrarDerrota();
-                            System.out.println("--------------------------");
-                            System.out.println("Vencedor: " + segundo.getNome());
-
-                        } else if (segundo.getEnergia() == 0) {
-                            primeiro.registrarVitoria();
-                            segundo.registrarDerrota();
-                            System.out.println("--------------------------");
-                            System.out.println("Vencedor: " + primeiro.getNome());
-
-                        } else if (primeiro.getEnergia() > segundo.getEnergia()) {
-                            primeiro.registrarVitoria();
-                            segundo.registrarDerrota();
-                            System.out.println("--------------------------");
-                            System.out.println("Vencedor: " + primeiro.getNome());
-
-                        } else if (segundo.getEnergia() > primeiro.getEnergia()) {
-                            segundo.registrarVitoria();
-                            primeiro.registrarDerrota();
-                            System.out.println("--------------------------");
-                            System.out.println("Vencedor: " + segundo.getNome());
-
-                        } else {
-                            primeiro.registrarEmpate();
-                            segundo.registrarEmpate();
-                            System.out.println("--------------------------");
-                            System.out.println("Empate!");
-                        }
-
-                        System.out.println("--------------------------");
-                        System.out.println(primeiro.getNome() + " - Energia: " + primeiro.getEnergia() + " | Pontos: " + primeiro.getPontos());
-                        System.out.println(segundo.getNome() + " - Energia: " + segundo.getEnergia() + " | Pontos: " + segundo.getPontos());
-                    }
-                    break;
-
-                case 5:
-                    System.out.println("--------------------------");
-                    System.out.println("Digite o código do Robo: ");
-                    int codigoRec = buscarOperacao(s);
-                    Robo recuperando = buscarRobo(robos, codigoRec);
-
-                    if (recuperando == null) {
-                        System.out.println("--------------------------");
-                        System.out.println("Não existe robô com o código " + codigoRec + ".");
-                    } else {
-                        System.out.println("--------------------------");
-                        System.out.println("Digite a quantidade de energia a recuperar: ");
-                        int quantidade = buscarOperacao(s);
-                        int custo = quantidade / 10;
-
-                        if (recuperando.recuperarEnergia(quantidade)) {
-                            System.out.println("--------------------------");
-                            System.out.println("Energia recuperada");
-                            System.out.println(recuperando.getNome() + " - Energia: " + recuperando.getEnergia() + " | Pontos: " + recuperando.getPontos());
-                        } else if (quantidade == 0 || quantidade % 10 != 0) {
-                            System.out.println("--------------------------");
-                            System.out.println("A quantidade deve ser positiva e múltipla de 10.");
-                        } else if (custo > recuperando.getPontos()) {
-                            System.out.println("--------------------------");
-                            System.out.println("Pontos insuficientes. Custo: " + custo + " | Pontos do robô: " + recuperando.getPontos());
-                        } else {
-                            System.out.println("--------------------------");
-                            System.out.println("A energia final não pode ultrapassar 100.");
-                        }
-                    }
-                    break;
-
-                default:
-                    System.out.println("--------------------------");
-                    System.out.println("Operação inválida.");
-                    break;
-            }
-        } while (opt != 0);
-        s.close();
+        } catch (SQLException e) {
+            System.out.println("Não foi possível iniciar o sistema.");
+            System.out.println("Verifique o MySQL e a conexão: " + e.getMessage());
+        } finally {
+            scanner.close();
+        }
     }
 
-    public static int buscarOperacao(Scanner s) {
-        int opt = -1;
-        do {
+    private static void exibirMenu() {
+        System.out.println("\n========== ROBOCAMP ==========");
+        System.out.println("0. Sair");
+        System.out.println("1. Cadastrar robô");
+        System.out.println("2. Buscar robô por código");
+        System.out.println("3. Listar robôs");
+        System.out.println("4. Realizar combate");
+        System.out.println("5. Recuperar energia");
+        System.out.println("6. Excluir robô");
+        System.out.println("7. Realizar rodada geral");
+        System.out.println("8. Classificação e estatísticas");
+        System.out.println("==============================");
+    }
+
+    private static int lerInteiro(String mensagem) {
+        while (true) {
+            System.out.print(mensagem);
+
             try {
-                opt = s.nextInt();
-            } catch (InputMismatchException e) {
-                s.next();
-                System.out.println("--------------------------");
-                System.out.println("Operação inválida");
-                System.out.println("Digite novamente a informação!");
-                opt = -1;
-            }
-        } while (opt < 0);
-
-        return opt;
-    }
-
-    public static Robo buscarRobo(ArrayList<Robo> robos, int codigo) {
-        for (Robo r : robos) {
-            if (r.getCodigo() == codigo) {
-                return r;
+                int valor = Integer.parseInt(scanner.nextLine().trim());
+                return valor;
+            } catch (NumberFormatException e) {
+                System.out.println("Digite um número inteiro válido.");
             }
         }
+    }
+
+    private static String lerTexto(String mensagem) {
+        while (true) {
+            System.out.print(mensagem);
+            String texto = scanner.nextLine().trim();
+
+            if (!texto.isEmpty()) {
+                return texto;
+            }
+
+            System.out.println("O texto não pode ficar vazio.");
+        }
+    }
+
+    private static Robo buscarNaLista(int codigo) {
+        for (Robo robo : robos) {
+            if (robo.getCodigo() == codigo) {
+                return robo;
+            }
+        }
+
         return null;
+    }
+
+    private static void cadastrarRobo() throws SQLException {
+        System.out.println("\n--- Cadastro de robô ---");
+
+        int codigo = lerInteiro("Código: ");
+
+        if (codigo <= 0) {
+            System.out.println("O código deve ser positivo.");
+            return;
+        }
+
+        if (dao.buscarPorCodigo(codigo) != null) {
+            System.out.println("Já existe um robô com esse código.");
+            return;
+        }
+
+        String nome = lerTexto("Nome: ");
+
+        int ataque = lerInteiro("Ataque (10 a 30): ");
+        if (ataque < 10 || ataque > 30) {
+            System.out.println("Ataque inválido.");
+            return;
+        }
+
+        int defesa = lerInteiro("Defesa (0 a 20): ");
+        if (defesa < 0 || defesa > 20) {
+            System.out.println("Defesa inválida.");
+            return;
+        }
+
+        System.out.println("Tipo de robô:");
+        System.out.println("1. Ofensivo");
+        System.out.println("2. Defensivo");
+        System.out.println("3. Equilibrado");
+
+        int tipo = lerInteiro("Escolha: ");
+
+        Robo robo;
+
+        switch (tipo) {
+            case 1:
+                robo = new RoboOfensivo(codigo, nome, ataque, defesa);
+                break;
+            case 2:
+                robo = new RoboDefensivo(codigo, nome, ataque, defesa);
+                break;
+            case 3:
+                robo = new RoboEquilibrado(codigo, nome, ataque, defesa);
+                break;
+            default:
+                System.out.println("Tipo inválido.");
+                return;
+        }
+
+        if (dao.inserir(robo)) {
+            robos.add(robo);
+            System.out.println("Robô cadastrado com sucesso!");
+        } else {
+            System.out.println("O robô não foi cadastrado.");
+        }
+    }
+
+    private static void buscarRobo() throws SQLException {
+        int codigo = lerInteiro("Código do robô: ");
+        Robo robo = dao.buscarPorCodigo(codigo);
+
+        if (robo == null) {
+            System.out.println("Robô não encontrado.");
+        } else {
+            robo.exibirDados();
+        }
+    }
+
+    private static void listarRobos() throws SQLException {
+        robos = dao.listar();
+
+        if (robos.isEmpty()) {
+            System.out.println("Nenhum robô cadastrado.");
+            return;
+        }
+
+        for (Robo robo : robos) {
+            robo.exibirDados();
+        }
+    }
+
+    private static void recuperarEnergia() throws SQLException {
+        int codigo = lerInteiro("Código do robô: ");
+        Robo robo = dao.buscarPorCodigo(codigo);
+
+        if (robo == null) {
+            System.out.println("Robô não encontrado.");
+            return;
+        }
+
+        int quantidade = lerInteiro("Quantidade de energia para recuperar (múltiplo de 10): ");
+
+        if (!robo.recuperarEnergia(quantidade)) {
+            System.out.println("Não foi possível recuperar a energia.");
+            return;
+        }
+
+        if (dao.atualizar(robo)) {
+            atualizarNaLista(robo);
+            System.out.println("Energia recuperada e salva no banco!");
+            System.out.println("Energia atual: " + robo.getEnergia());
+        } else {
+            recarregarRobos();
+            System.out.println("A recuperação não foi salva.");
+        }
+    }
+
+    private static void excluirRobo() throws SQLException {
+        int codigo = lerInteiro("Código do robô que deseja excluir: ");
+
+        Robo robo = dao.buscarPorCodigo(codigo);
+
+        if (robo == null) {
+            System.out.println("Robô não encontrado.");
+            return;
+        }
+
+        robo.exibirDados();
+
+        String confirmacao = lerTexto("Confirma a exclusão? (S/N): ");
+
+        if (confirmacao.equalsIgnoreCase("S")) {
+            if (dao.excluir(codigo)) {
+                robos.removeIf(r -> r.getCodigo() == codigo);
+                System.out.println("Robô excluído com sucesso.");
+            } else {
+                System.out.println("Não foi possível excluir o robô.");
+            }
+        } else {
+            System.out.println("Exclusão cancelada.");
+        }
+    }
+
+    private static void realizarCombateMenu() throws SQLException {
+        int codigo1 = lerInteiro("Código do primeiro robô: ");
+        int codigo2 = lerInteiro("Código do segundo robô: ");
+
+        if (codigo1 == codigo2) {
+            System.out.println("Os robôs precisam ser diferentes.");
+            return;
+        }
+
+        Robo robo1 = dao.buscarPorCodigo(codigo1);
+        Robo robo2 = dao.buscarPorCodigo(codigo2);
+
+        if (robo1 == null || robo2 == null) {
+            System.out.println("Um ou ambos os robôs não foram encontrados.");
+            return;
+        }
+
+        realizarCombate(robo1, robo2);
+    }
+
+    private static boolean realizarCombate(Robo robo1, Robo robo2) {
+        if (!robo1.estaDisponivel() || !robo2.estaDisponivel()) {
+            System.out.println("Os dois robôs precisam ter pelo menos 30 de energia.");
+            return false;
+        }
+
+        Robo primeiro;
+        Robo segundo;
+
+        if (robo1.getPontos() < robo2.getPontos()) {
+            primeiro = robo1;
+            segundo = robo2;
+        } else if (robo2.getPontos() < robo1.getPontos()) {
+            primeiro = robo2;
+            segundo = robo1;
+        } else if (robo1.getCodigo() < robo2.getCodigo()) {
+            primeiro = robo1;
+            segundo = robo2;
+        } else {
+            primeiro = robo2;
+            segundo = robo1;
+        }
+
+        System.out.println("\nComeça atacando: " + primeiro.getNome());
+
+        for (int rodada = 1; rodada <= 5; rodada++) {
+            System.out.println("\n--- Rodada " + rodada + " ---");
+
+            int dano = primeiro.calcularDano(segundo, rodada);
+            segundo.receberDano(dano);
+
+            System.out.println(primeiro.getNome() + " causa " + dano
+                    + " de dano em " + segundo.getNome());
+
+            if (segundo.getEnergia() == 0) {
+                break;
+            }
+
+            dano = segundo.calcularDano(primeiro, rodada);
+            primeiro.receberDano(dano);
+
+            System.out.println(segundo.getNome() + " causa " + dano
+                    + " de dano em " + primeiro.getNome());
+
+            if (primeiro.getEnergia() == 0) {
+                break;
+            }
+        }
+
+        System.out.println("\n--- Resultado final ---");
+
+        if (primeiro.getEnergia() == 0) {
+            segundo.registrarVitoria();
+            primeiro.registrarDerrota();
+            System.out.println("Vencedor: " + segundo.getNome());
+
+        } else if (segundo.getEnergia() == 0) {
+            primeiro.registrarVitoria();
+            segundo.registrarDerrota();
+            System.out.println("Vencedor: " + primeiro.getNome());
+
+        } else if (primeiro.getEnergia() > segundo.getEnergia()) {
+            primeiro.registrarVitoria();
+            segundo.registrarDerrota();
+            System.out.println("Vencedor: " + primeiro.getNome());
+
+        } else if (segundo.getEnergia() > primeiro.getEnergia()) {
+            segundo.registrarVitoria();
+            primeiro.registrarDerrota();
+            System.out.println("Vencedor: " + segundo.getNome());
+
+        } else {
+            primeiro.registrarEmpate();
+            segundo.registrarEmpate();
+            System.out.println("O combate terminou empatado.");
+        }
+
+        try {
+            dao.atualizarCombate(primeiro, segundo);
+
+            atualizarNaLista(primeiro);
+            atualizarNaLista(segundo);
+
+            System.out.println("Resultado salvo no banco de dados.");
+            return true;
+
+        } catch (SQLException e) {
+            System.out.println("Falha ao salvar o combate: " + e.getMessage());
+            System.out.println("As alterações em memória serão descartadas.");
+
+            recarregarRobos();
+            return false;
+        }
+    }
+
+    private static void realizarRodadaGeral() throws SQLException {
+        robos = dao.listar();
+
+        if (robos.size() < 2) {
+            System.out.println("São necessários pelo menos dois robôs.");
+            return;
+        }
+
+        System.out.println("\n--- Rodada geral ---");
+
+        boolean houveFolga = false;
+
+        for (int i = 0; i < robos.size(); i++) {
+            for (int j = i + 1; j < robos.size(); j++) {
+
+                Robo robo1 = robos.get(i);
+                Robo robo2 = robos.get(j);
+
+                System.out.println("\nCombate: " + robo1.getNome()
+                        + " x " + robo2.getNome());
+
+                realizarCombate(robo1, robo2);
+
+                // Cada combate é salvo em sua própria transação.
+                robos = dao.listar();
+            }
+        }
+
+        // Quando há quantidade ímpar, o último robô recebe a folga.
+        if (robos.size() % 2 != 0) {
+            Robo folguista = robos.get(robos.size() - 1);
+
+            folguista.registrarPontoFolga();
+
+            if (dao.atualizar(folguista)) {
+                atualizarNaLista(folguista);
+                houveFolga = true;
+            } else {
+                recarregarRobos();
+                System.out.println("Não foi possível registrar o ponto de folga.");
+                return;
+            }
+        }
+
+        System.out.println("\nRodada geral finalizada.");
+
+        if (houveFolga) {
+            System.out.println("O robô que ficou de folga recebeu um ponto.");
+        }
+    }
+
+    private static void exibirClassificacao() throws SQLException {
+        robos = dao.listar();
+
+        if (robos.isEmpty()) {
+            System.out.println("Não há robôs cadastrados.");
+            return;
+        }
+
+        robos.sort(
+            Comparator.comparingInt(Robo::getPontos)
+                      .reversed()
+                      .thenComparing(Comparator.comparingInt(Robo::getVitorias).reversed())
+                      .thenComparingInt(Robo::getCodigo)
+        );
+
+        System.out.println("\n========== CLASSIFICAÇÃO ==========");
+        System.out.printf("%-8s %-20s %-12s %-10s %-10s %-10s %-8s%n",
+                "Código", "Nome", "Tipo", "Vitórias",
+                "Derrotas", "Empates", "Pontos");
+
+        for (Robo robo : robos) {
+            System.out.printf("%-8d %-20s %-12s %-10d %-10d %-10d %-8d%n",
+                    robo.getCodigo(),
+                    robo.getNome(),
+                    robo.getTipo(),
+                    robo.getVitorias(),
+                    robo.getDerrotas(),
+                    robo.getEmpate(),
+                    robo.getPontos());
+        }
+    }
+
+    private static void atualizarNaLista(Robo atualizado) {
+        for (int i = 0; i < robos.size(); i++) {
+            if (robos.get(i).getCodigo() == atualizado.getCodigo()) {
+                robos.set(i, atualizado);
+                return;
+            }
+        }
+
+        robos.add(atualizado);
+    }
+
+    private static void recarregarRobos() {
+        try {
+            robos = dao.listar();
+        } catch (SQLException e) {
+            System.out.println("Não foi possível recarregar os robôs: "
+                    + e.getMessage());
+        }
     }
 }

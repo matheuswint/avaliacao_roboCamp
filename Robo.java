@@ -1,4 +1,6 @@
+
 public abstract class Robo {
+
     private int codigo;
     private String nome;
     private int ataque;
@@ -9,17 +11,32 @@ public abstract class Robo {
     private int empate;
     private int pontos;
 
-    Robo(int codigo, String nome, int ataque, int defesa) {
+    // Construtor utilizado no cadastro de novos robôs
+    public Robo(int codigo, String nome, int ataque, int defesa) {
+        this(codigo, nome, ataque, defesa, 100, 0, 0, 0, 0);
+    }
+
+    // Construtor utilizado para reconstruir robôs vindos do banco
+    public Robo(int codigo, String nome, int ataque, int defesa,
+                int energia, int vitorias, int derrotas,
+                int empate, int pontos) {
+
         this.codigo = codigo;
         this.nome = nome;
         this.ataque = ataque;
         this.defesa = defesa;
-        this.energia = 100;
-        this.vitorias = 0;
-        this.derrotas = 0;
-        this.empate = 0;
-        this.pontos = 0;
+        this.energia = energia;
+        this.vitorias = vitorias;
+        this.derrotas = derrotas;
+        this.empate = empate;
+        this.pontos = pontos;
     }
+
+
+    public void registrarPontoFolga() {
+        pontos++;
+    }
+
 
     public int getCodigo() {
         return codigo;
@@ -69,12 +86,15 @@ public abstract class Robo {
 
     public int calcularDano(Robo alvo, int rodada) {
         int dano = getAtaqueEfetivo() - alvo.getDefesa();
+
         if (dano < 5) {
             dano = 5;
         }
+
         if (rodada % 2 == 0) {
             dano += 5;
         }
+
         return alvo.ajustarDanoRecebido(dano);
     }
 
@@ -83,7 +103,8 @@ public abstract class Robo {
     }
 
     public void receberDano(int dano) {
-        energia = energia - dano;
+        energia -= dano;
+
         if (energia < 0) {
             energia = 0;
         }
@@ -91,7 +112,7 @@ public abstract class Robo {
 
     public void registrarVitoria() {
         vitorias++;
-        pontos = pontos + 3;
+        pontos += 3;
     }
 
     public void registrarDerrota() {
@@ -100,44 +121,39 @@ public abstract class Robo {
 
     public void registrarEmpate() {
         empate++;
-        pontos = pontos + 1;
+        pontos++;
     }
 
     public boolean recuperarEnergia(int quantidade) {
         if (quantidade <= 0 || quantidade % 10 != 0) {
             return false;
         }
-        int custo = quantidade / 10;
-        if (custo > pontos) {
+
+        if (energia >= 100) {
             return false;
         }
-        if (energia + quantidade > 100) {
-            return false;
+
+        energia += quantidade;
+
+        if (energia > 100) {
+            energia = 100;
         }
-        energia = energia + quantidade;
-        pontos = pontos - custo;
+
         return true;
     }
 
     public void exibirDados() {
         System.out.println("--------------------------");
-        System.out.println("Tipo: " + getTipo());
-        System.out.println("Codigo: " + codigo);
+        System.out.println("Código: " + codigo);
         System.out.println("Nome: " + nome);
+        System.out.println("Tipo: " + getTipo());
         System.out.println("Ataque: " + ataque);
         System.out.println("Defesa: " + defesa);
         System.out.println("Energia: " + energia);
-        System.out.println("Vitorias: " + vitorias);
+        System.out.println("Vitórias: " + vitorias);
         System.out.println("Derrotas: " + derrotas);
         System.out.println("Empates: " + empate);
         System.out.println("Pontos: " + pontos);
-        if (estaDisponivel()) {
-            System.out.println("--------------------------");
-            System.out.println("Disponivel");
-        } else {
-            System.out.println("--------------------------");
-            System.out.println("Em recuperacao");
-        }
-        System.out.println();
+        System.out.println("--------------------------");
     }
 }
